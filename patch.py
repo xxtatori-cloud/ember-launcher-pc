@@ -88,3 +88,113 @@ assert old in s, 'addresses about'
 s = s.replace(old, new)
 write('crates/horizon-addresses/src/lib.rs', s)
 print('patched')
+
+# 7. launcher/src/account.rs: play offline without a Microsoft account when the owner gate refuses
+s = read('launcher/src/account.rs')
+old = '''pub fn session_for_game(game_home: &Path) -> Result<GameSession, NoOwner> {
+    let mut accounts = Accounts::load();
+    let pass = launch_for_game(
+        &Endpoints::live(),
+        client_id().as_deref(),
+        store(),
+        &mut accounts,
+    )?;
+'''
+new = '''pub fn session_for_game(game_home: &Path) -> Result<GameSession, NoOwner> {
+    let mut accounts = Accounts::load();
+    // Ember Launcher PC: without an account that owns the game, play offline.
+    let pass = match launch_for_game(
+        &Endpoints::live(),
+        client_id().as_deref(),
+        store(),
+        &mut accounts,
+    ) {
+        Ok(pass) => pass,
+        Err(_) => return Ok(GameSession::default()),
+    };
+'''
+assert old in s, 'account session_for_game'
+s = s.replace(old, new)
+old = '''pub const NEEDS_OWNER: &str =
+    "Sign in with a Microsoft account that owns Minecraft: Java Edition to play";'''
+new = '''pub const NEEDS_OWNER: &str =
+    "Online servers need a Microsoft account that owns Minecraft: Java Edition";'''
+assert old in s, 'account NEEDS_OWNER'
+s = s.replace(old, new)
+write('launcher/src/account.rs', s)
+
+# 8. launcher/src/owner_page.rs: no Microsoft sign-in gate
+s = read('launcher/src/owner_page.rs')
+old = '''    pub(crate) fn asking_owner(&self) -> bool {
+        (!horizon_launcher::developer_offline::selected() || sign_in_preview())
+            && (self.owner == Some(false) || sign_in_preview())
+            && (self.owner_screen_open || !self.settings.owner_notice_seen || sign_in_preview())
+            && !self.asking_consent()
+            && self.opening.is_none()
+    }
+'''
+new = '''    pub(crate) fn asking_owner(&self) -> bool {
+        // Ember Launcher PC: no Microsoft account is needed to play.
+        false
+    }
+'''
+assert old in s, 'owner asking_owner'
+s = s.replace(old, new)
+write('launcher/src/owner_page.rs', s)
+
+# 9. launcher/src/main.rs: Play prepares the game without an owner
+s = read('launcher/src/main.rs')
+old = '''fn play_press(prepared: bool, owner: Option<bool>, busy: bool) -> PlayPress {
+    match (prepared, owner) {
+        _ if busy => PlayPress::Nothing,
+        (true, _) => PlayPress::Play,
+        (false, Some(true)) => PlayPress::PrepareThenPlay,
+        (false, _) => PlayPress::Nothing,
+    }
+}
+'''
+new = '''fn play_press(prepared: bool, owner: Option<bool>, busy: bool) -> PlayPress {
+    // Ember Launcher PC: Play downloads and prepares the game for everyone.
+    let _ = owner;
+    match prepared {
+        _ if busy => PlayPress::Nothing,
+        true => PlayPress::Play,
+        false => PlayPress::PrepareThenPlay,
+    }
+}
+'''
+assert old in s, 'main play_press'
+s = s.replace(old, new)
+old = '"Not prepared. Sign in with the Microsoft account that owns Minecraft {version} first.",'
+new = '"Not prepared. Play downloads and prepares Minecraft {version}.",'
+assert old in s, 'main prepare text'
+s = s.replace(old, new)
+write('launcher/src/main.rs', s)
+
+# 10. launcher/src/backend.rs: download Minecraft's files from Mojang without an account
+s = read('launcher/src/backend.rs')
+start = s.index('fn download_for(\n')
+end = s.index('\n/// The Java home for this version', start)
+new = '''fn download_for(
+    pins: &sources::Pins,
+    dir: &Path,
+    _pass: Result<account::Launch, account::NoOwner>,
+    _signed_in: bool,
+    fetch: sources::Fetch,
+    log: &dyn Fn(String),
+) -> Result<(), String> {
+    // Ember Launcher PC: Minecraft's files come from Mojang's public servers, no account needed.
+    let v = &pins.version;
+    let os = match sources::Os::current() {
+        sources::Os::Linux => "linux",
+        sources::Os::MacOs => "osx",
+        sources::Os::Windows => "windows",
+    };
+    mojang::download(pins, dir, os, 8, fetch, &mojang::CANCEL, log).map_err(|e| {
+        format!("\\n  • Ember Launcher tried to download {v} from Mojang, but: {e}")
+    })
+}
+'''
+s = s[:start] + new + s[end:]
+write('launcher/src/backend.rs', s)
+print('offline patched')
