@@ -78,7 +78,7 @@ jobs:
           cargo run --locked -p cargo-horizon-mod -- wasm-std target/release/horizon-wasm-std.wasm
           mc="$RUNNER_TEMP/mc"
           rm -rf "$mc" exporters
-          curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/a57eecca4c6eec47d770b28ebe24b6f11dcc58c2/mc_files.py -o "$RUNNER_TEMP/mc_files.py"
+          curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/COMMIT_MC_FILES/mc_files.py -o "$RUNNER_TEMP/mc_files.py"
           python3 "$RUNNER_TEMP/mc_files.py" "$mc" 26.3
           ./target/release/horizon-prepare.exe compile-exporters --root . --prepare --minecraft-dir "$mc" --server-jar "$mc/server.jar"
           bundle=$(dirname "$(ls -dt .local/exporters/*/manifest.json | head -1)")
@@ -133,7 +133,7 @@ jobs:
       - name: Package
         run: |
           set -euo pipefail
-          exe=target/release/ember-launcher.exe
+          exe=target/release/horizon-launcher.exe
           test -f "$exe" || { echo "::error::$exe is missing"; exit 1; }
           rm -rf out && mkdir -p out/windows
           cp "$exe" out/windows/ember-launcher.exe

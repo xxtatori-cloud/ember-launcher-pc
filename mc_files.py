@@ -9,6 +9,10 @@ import sys
 import time
 import urllib.request
 
+# Mojang's own 26.3 version JSON that research-lock.json pins (Mojang republished the file
+# since; the newer one has another asset index).
+PINNED_MANIFEST = "https://piston-meta.mojang.com/v1/packages/11f1aefe473eefba0af62e3286c33b692807b2eb/26.3.json"
+
 
 def get(url, dest=None, sha1=None):
     last = None
@@ -32,11 +36,14 @@ def get(url, dest=None, sha1=None):
 def main():
     root = pathlib.Path(sys.argv[1])
     version = sys.argv[2]
-    meta = json.loads(get("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))
-    url = next((v["url"] for v in meta["versions"] if v["id"] == version), None)
-    if not url:
-        raise SystemExit(f"version {version} is not in Mojang's manifest")
-    raw = get(url)
+    try:
+        raw = get(PINNED_MANIFEST)
+    except Exception:  # noqa: BLE001
+        meta = json.loads(get("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))
+        url = next((v["url"] for v in meta["versions"] if v["id"] == version), None)
+        if not url:
+            raise SystemExit(f"version {version} is not in Mojang's manifest")
+        raw = get(url)
     manifest = json.loads(raw)
     d = root / "versions" / version
     d.mkdir(parents=True, exist_ok=True)
