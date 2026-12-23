@@ -27,14 +27,12 @@ jobs:
       - name: Patch source for this repository
         run: |
           set -euo pipefail
-          base=https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/97610845430737ced8cfdd92c5a821ba9863976d
-          curl -fsSL "$base/patch.py" -o /tmp/pc_patch.py
-          python3 /tmp/pc_patch.py
-          base=https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main
-          curl -fsSL "$base/patch_mods.py" -o /tmp/patch_mods.py
-          python3 /tmp/patch_mods.py
-          curl -fsSL "$base/patch_fix.py" -o /tmp/patch_fix.py
-          python3 /tmp/patch_fix.py
+          pinned=https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/97610845430737ced8cfdd92c5a821ba9863976d
+          curl -fsSL "$pinned/patch.py" -o /tmp/pc_patch.py
+          main=https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main
+          curl -fsSL "$main/patch_mods.py" -o /tmp/patch_mods.py
+          curl -fsSL "$main/patch_fix.py" -o /tmp/patch_fix.py
+          python3 -c "exec(open('/tmp/pc_patch.py').read()); exec(open('/tmp/patch_mods.py').read()); exec(open('/tmp/patch_fix.py').read())"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
