@@ -1,0 +1,203 @@
+name: windows
+# Builds Ember Launcher for Windows x64 from the Ember Launcher source (xxtatori-cloud/starling,
+# branch starling): the launcher (ember-launcher.exe, with its setup copy ember-launcher-setup.exe)
+# and the Horizon game build it installs (horizon-windows-x64.zip). Both are published as the
+# `nightly` pre-release, with SHA256SUMS signed for the Nightly's own version, as the launcher
+# checks downloads (crates/horizon-release-sign).
+#
+# The signing key is the RELEASE_SIGNING_KEY secret (base64 PKCS#8 Ed25519), whose public key is
+# written into crates/horizon-release-sign/fork-release-keys.txt by the patch step below.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+env:
+  # The Azure app for Microsoft sign-in (Starling's public client).
+  HORIZON_MSA_CLIENT_ID: f2719b6f-5617-4631-b2d7-a21defa191fc
+  PATCH_B64: 'ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCgojIDEuIGxhdW5jaGVyL2J1aWxkLnJzCnAgPSBQYXRoKCdsYXVuY2hlci9idWlsZC5ycycpCnMgPSBwLnJlYWRfdGV4dCgpCm9sZCA9ICdzdGQ6OmVudjo6dmFyKCJIT1JJWk9OX0xBVU5DSEVSX1JFUE9TSVRPUlkiKS51bndyYXBfb3JfZWxzZSh8X3wgImFyaXNtb2tvL2hvcml6b24iLmludG8oKSk7JwpuZXcgPSAnc3RkOjplbnY6OnZhcigiSE9SSVpPTl9MQVVOQ0hFUl9SRVBPU0lUT1JZIikudW53cmFwX29yX2Vsc2UofF98ICJ4eHRhdG9yaS1jbG91ZC9lbWJlci1sYXVuY2hlci1wYyIuaW50bygpKTsnCmFzc2VydCBvbGQgaW4gcywgJ2J1aWxkLnJzIGRlZmF1bHQgcmVwbycKcyA9IHMucmVwbGFjZShvbGQsIG5ldykKb2xkID0gJyAgICAgICAgImFyaXNtb2tvL2hvcml6b24iID0+IHByaW50bG4hKCJjYXJnbzpydXN0Yy1jZmc9aG9yaXpvbl9mb3JrX2xhdW5jaGVyIiksJwpuZXcgPSAnICAgICAgICAieHh0YXRvcmktY2xvdWQvZW1iZXItbGF1bmNoZXItcGMiIHwgImFyaXNtb2tvL2hvcml6b24iID0+IHtcbiAgICAgICAgICAgIHByaW50bG4hKCJjYXJnbzpydXN0Yy1jZmc9aG9yaXpvbl9mb3JrX2xhdW5jaGVyIilcbiAgICAgICAgfScKYXNzZXJ0IG9sZCBpbiBzLCAnYnVpbGQucnMgY2ZnIGFybScKcyA9IHMucmVwbGFjZShvbGQsIG5ldykKb2xkID0gJ2xldCBpY29uID0gaWYgcmVwb3NpdG9yeSA9PSAiYXJpc21va28vaG9yaXpvbiIgeycKbmV3ID0gJ2xldCBpY29uID0gaWYgcmVwb3NpdG9yeSA9PSAieHh0YXRvcmktY2xvdWQvZW1iZXItbGF1bmNoZXItcGMiIHx8IHJlcG9zaXRvcnkgPT0gImFyaXNtb2tvL2hvcml6b24iIHsnCmFzc2VydCBvbGQgaW4gcywgJ2J1aWxkLnJzIGljb24nCnMgPSBzLnJlcGxhY2Uob2xkLCBuZXcpCm9sZCA9ICcnJyAgICAgICAgaWYgcmVwb3NpdG9yeSA9PSAiYXJpc21va28vaG9yaXpvbiIgewogICAgICAgICAgICByZXNvdXJjZS5zZXQoIkZpbGVEZXNjcmlwdGlvbiIsICJIb3Jpem9uIEZvcmsgTGF1bmNoZXIgKGFyaXNtb2tvKSIpOwogICAgICAgICAgICByZXNvdXJjZS5zZXQoIlByb2R1Y3ROYW1lIiwgIkhvcml6b24gRm9yayBMYXVuY2hlciAoYXJpc21va28pIik7CiAgICAgICAgICAgIHJlc291cmNlLnNldCgiSW50ZXJuYWxOYW1lIiwgImhvcml6b24tZm9yay1sYXVuY2hlciIpOwogICAgICAgICAgICByZXNvdXJjZS5zZXQoIk9yaWdpbmFsRmlsZW5hbWUiLCAiaG9yaXpvbi1mb3JrLWxhdW5jaGVyLmV4ZSIpOwogICAgICAgIH0nJycKbmV3ID0gJycnICAgICAgICBpZiByZXBvc2l0b3J5ID09ICJ4eHRhdG9yaS1jbG91ZC9lbWJlci1sYXVuY2hlci1wYyIgfHwgcmVwb3NpdG9yeSA9PSAiYXJpc21va28vaG9yaXpvbiIgewogICAgICAgICAgICByZXNvdXJjZS5zZXQoIkZpbGVEZXNjcmlwdGlvbiIsICJFbWJlciBMYXVuY2hlciIpOwogICAgICAgICAgICByZXNvdXJjZS5zZXQoIlByb2R1Y3ROYW1lIiwgIkVtYmVyIExhdW5jaGVyIik7CiAgICAgICAgICAgIHJlc291cmNlLnNldCgiSW50ZXJuYWxOYW1lIiwgImVtYmVyLWxhdW5jaGVyIik7CiAgICAgICAgICAgIHJlc291cmNlLnNldCgiT3JpZ2luYWxGaWxlbmFtZSIsICJlbWJlci1sYXVuY2hlci5leGUiKTsKICAgICAgICB9JycnCmFzc2VydCBvbGQgaW4gcywgJ2J1aWxkLnJzIHJlc291cmNlJwpzID0gcy5yZXBsYWNlKG9sZCwgbmV3KQpwLndyaXRlX3RleHQocykKCiMgMi4gbGF1bmNoZXIvc3JjL2JhY2tlbmQucnMKcCA9IFBhdGgoJ2xhdW5jaGVyL3NyYy9iYWNrZW5kLnJzJykKcyA9IHAucmVhZF90ZXh0KCkKb2xkID0gJ3B1YiBjb25zdCBSRVBPOiAmc3RyID0gImFyaXNtb2tvL2hvcml6b24iOycKbmV3ID0gJ3B1YiBjb25zdCBSRVBPOiAmc3RyID0gInh4dGF0b3JpLWNsb3VkL2VtYmVyLWxhdW5jaGVyLXBjIjsnCmFzc2VydCBvbGQgaW4gcywgJ2JhY2tlbmQgUkVQTycKcyA9IHMucmVwbGFjZShvbGQsIG5ldykKb2xkID0gJ2h0dHBzOi8vZ2l0aHViLmNvbS9hcmlzbW9rby9ob3Jpem9uL2Jsb2IvbWFpbi9sYXVuY2hlci9SRUFETUUubWQnCm5ldyA9ICdodHRwczovL2dpdGh1Yi5jb20veHh0YXRvcmktY2xvdWQvZW1iZXItbGF1bmNoZXItcGMvYmxvYi9zdGFybGluZy9sYXVuY2hlci9SRUFETUUubWQnCmFzc2VydCBvbGQgaW4gcywgJ2JhY2tlbmQgUkVBRE1FX1VSTCcKcyA9IHMucmVwbGFjZShvbGQsIG5ldykKcC53cml0ZV90ZXh0KHMpCgojIDMuIGNyYXRlcy9ob3Jpem9uLXJlbGVhc2Utc2lnbi9zcmMvbGliLnJzCnAgPSBQYXRoKCdjcmF0ZXMvaG9yaXpvbi1yZWxlYXNlLXNpZ24vc3JjL2xpYi5ycycpCnMgPSBwLnJlYWRfdGV4dCgpCm9sZCA9ICcgICAgICAgICJhcmlzbW9rby9ob3Jpem9uIiA9PiBmb3JrLCcKbmV3ID0gJyAgICAgICAgInh4dGF0b3JpLWNsb3VkL2VtYmVyLWxhdW5jaGVyLXBjIiB8ICJhcmlzbW9rby9ob3Jpem9uIiA9PiBmb3JrLCcKYXNzZXJ0IG9sZCBpbiBzLCAncmVsZWFzZS1zaWduIGFybScKcyA9IHMucmVwbGFjZShvbGQsIG5ldykKb2xkID0gJygiYXJpc21va28vaG9yaXpvbiIsICZmb3JrLCAmdXBzdHJlYW0pLCcKbmV3ID0gJygiYXJpc21va28vaG9yaXpvbiIsICZmb3JrLCAmdXBzdHJlYW0pLFxuICAgICAgICAgICAgKCJ4eHRhdG9yaS1jbG91ZC9lbWJlci1sYXVuY2hlci1wYyIsICZmb3JrLCAmdXBzdHJlYW0pLCcKYXNzZXJ0IG9sZCBpbiBzLCAncmVsZWFzZS1zaWduIHRlc3QgcGFpcicKcyA9IHMucmVwbGFjZShvbGQsIG5ldykKcC53cml0ZV90ZXh0KHMpCgojIDQuIGNyYXRlcy9ob3Jpem9uLXJlbGVhc2Utc2lnbi9mb3JrLXJlbGVhc2Uta2V5cy50eHQKUGF0aCgnY3JhdGVzL2hvcml6b24tcmVsZWFzZS1zaWduL2ZvcmstcmVsZWFzZS1rZXlzLnR4dCcpLndyaXRlX3RleHQoCiAgICAnIyB4eHRhdG9yaS1jbG91ZC9lbWJlci1sYXVuY2hlci1wYyAoRW1iZXIgTGF1bmNoZXIpIHJlbGVhc2UgdmVyaWZpY2F0aW9uIGtleSwgYmFzZTY0IEVkMjU1MTkgcHVibGljIGtleSBvbmx5LlxuJwogICAgJyMgR2VuZXJhdGVkIGZvciB0aGUgRW1iZXIgTGF1bmNoZXIgUEMgcmVsZWFzZTsgdGhlIHByaXZhdGUga2V5IGlzIHRoZSBSRUxFQVNFX1NJR05JTkdfS0VZXG4nCiAgICAnIyBzZWNyZXQgb2YgdGhlIHJlcG9zaXRvcnksIHVzZWQgYnkgLmdpdGh1Yi93b3JrZmxvd3Mvd2luZG93cy55bWwuXG4nCiAgICAnM1lVN2IrNVpxaFlWWVAzbExmNDVoY1hWcDQzZ01Ralh5d0NRZVFnNVI3UT1cbicKKQoKIyA1LiBjcmF0ZXMvaG9yaXpvbi1hZGRyZXNzZXMvc3JjL2xpYi5ycwpwID0gUGF0aCgnY3JhdGVzL2hvcml6b24tYWRkcmVzc2VzL3NyYy9saWIucnMnKQpzID0gcC5yZWFkX3RleHQoKQpvbGQgPSAncHViIGNvbnN0IEZPUktfTEFVTkNIRVJfQUJPVVQ6ICZzdHIgPSAiaHR0cHM6Ly9naXRodWIuY29tL2FyaXNtb2tvL2hvcml6b24iOycKbmV3ID0gJ3B1YiBjb25zdCBGT1JLX0xBVU5DSEVSX0FCT1VUOiAmc3RyID0gImh0dHBzOi8vZ2l0aHViLmNvbS94eHRhdG9yaS1jbG91ZC9lbWJlci1sYXVuY2hlci1wYyI7Jwphc3NlcnQgb2xkIGluIHMsICdhZGRyZXNzZXMgYWJvdXQnCnMgPSBzLnJlcGxhY2Uob2xkLCBuZXcpCnAud3JpdGVfdGV4dChzKQpwcmludCgncGF0Y2hlZCcpCg=='
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      title: ${{ steps.meta.outputs.title }}
+    steps:
+      - id: meta
+        run: |
+          set -euo pipefail
+          sha=$(git ls-remote https://github.com/xxtatori-cloud/starling.git refs/heads/starling | cut -c1-7)
+          test -n "$sha"
+          date=$(date -u +%Y-%m-%d)
+          echo "version=nightly-$date-$sha" >> "$GITHUB_OUTPUT"
+          echo "title=Nightly $date · $sha" >> "$GITHUB_OUTPUT"
+          echo "Building Ember Launcher for Windows: nightly-$date-$sha"
+
+  game:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    defaults:
+      run:
+        shell: bash
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: xxtatori-cloud/starling
+          ref: starling
+          path: src
+          persist-credentials: false
+      - name: Patch source for this repository
+        run: echo "$PATCH_B64" | base64 -d > /tmp/pc_patch.py && python3 /tmp/pc_patch.py
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src
+          shared-key: windows-game
+      - name: Build the game
+        run: cargo build --release --locked -p horizon-client --bin horizon-client --bin horizon-ctl -p horizon-prepare --bin horizon-prepare -p horizon-server --bin horizon-server
+      - name: Package
+        run: |
+          set -euo pipefail
+          for binary in horizon-client horizon-ctl horizon-prepare horizon-server; do
+            test -f "target/release/$binary.exe" || { echo "::error::target/release/$binary.exe is missing"; exit 1; }
+          done
+          cargo run --locked -p xtask -- package target/release/horizon-client.exe dist/horizon-windows-x64
+          cd dist
+          rm -f horizon-windows-x64.zip
+          7z a -tzip horizon-windows-x64.zip horizon-windows-x64 > /dev/null
+          ls -l horizon-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-windows
+          path: src/dist/horizon-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  launcher:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+      HORIZON_LAUNCHER_VERSION: 0.9.0
+    defaults:
+      run:
+        working-directory: src/launcher
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: xxtatori-cloud/starling
+          ref: starling
+          path: src
+          persist-credentials: false
+      - name: Patch source for this repository
+        run: cd .. && echo "$PATCH_B64" | base64 -d > /tmp/pc_patch.py && python3 /tmp/pc_patch.py
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src/launcher
+          shared-key: windows-launcher
+      - name: Build the launcher
+        run: cargo build --release --locked
+      - name: Package
+        run: |
+          set -euo pipefail
+          exe=target/release/ember-launcher.exe
+          test -f "$exe" || { echo "::error::$exe is missing"; exit 1; }
+          rm -rf out && mkdir -p out/windows
+          cp "$exe" out/windows/ember-launcher.exe
+          cp "$exe" out/ember-launcher-setup.exe
+          (cd out/windows && 7z a ../ember-launcher-windows-x64.zip ember-launcher.exe > /dev/null)
+          ls -l out out/windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-windows
+          path: |
+            src/launcher/out/ember-launcher-setup.exe
+            src/launcher/out/ember-launcher-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  sign:
+    needs: [prepare, game, launcher]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: xxtatori-cloud/starling
+          ref: starling
+          path: src
+          sparse-checkout: tools/ci/sign_release.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Sign the checksums
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          TAG: nightly
+          ALSO_FOR: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "$RELEASE_SIGNING_KEY" || { echo "::error::RELEASE_SIGNING_KEY secret is not set"; exit 1; }
+          mkdir -p out
+          mv dist/* out/
+          bash src/tools/ci/sign_release.sh "$TAG" out/horizon-windows-x64.zip out/ember-launcher-windows-x64.zip out/ember-launcher-setup.exe
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-windows
+          path: out/*
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: [prepare, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the Nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: nightly
+          TITLE: ${{ needs.prepare.outputs.title }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          ls -l dist
+          files=(dist/horizon-windows-x64.zip dist/ember-launcher-setup.exe dist/ember-launcher-windows-x64.zip dist/SHA256SUMS dist/SHA256SUMS.sig dist/SHA256SUMS.v2.sig)
+          notes=$(printf '%s\n' \
+            '**Ember Launcher for Windows x64**' \
+            '' \
+            '- **ember-launcher-setup.exe** — download and run it to install Ember Launcher.' \
+            '- **ember-launcher-windows-x64.zip** — the portable launcher, extract and run `ember-launcher.exe`.' \
+            '- **horizon-windows-x64.zip** — the game build the launcher installs automatically.' \
+            '' \
+            "Build: \`$VERSION\`. Ember Launcher is a free, unofficial fork of Starling (https://github.com/starling-client/starling)." \
+            'Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.')
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$notes" --prerelease --latest=false
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target main --title "$TITLE" --notes "$notes" --prerelease --latest=false "${files[@]}"
+          fi
