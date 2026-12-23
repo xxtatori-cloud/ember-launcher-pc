@@ -28,11 +28,12 @@ jobs:
         run: |
           set -euo pipefail
           pinned=https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/97610845430737ced8cfdd92c5a821ba9863976d
-          curl -fsSL "$pinned/patch.py" -o /tmp/pc_patch.py
+          curl -fsSL "$pinned/patch.py" -o em_patch.py
           main=https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main
-          curl -fsSL "$main/patch_mods.py" -o /tmp/patch_mods.py
-          curl -fsSL "$main/patch_fix.py" -o /tmp/patch_fix.py
-          python3 -c "exec(open('/tmp/pc_patch.py').read()); exec(open('/tmp/patch_mods.py').read()); exec(open('/tmp/patch_fix.py').read())"
+          curl -fsSL "$main/patch_mods.py" -o em_patch_mods.py
+          curl -fsSL "$main/patch_fix.py" -o em_patch_fix.py
+          python3 -c "exec(open('em_patch.py').read()); exec(open('em_patch_mods.py').read()); exec(open('em_patch_fix.py').read())"
+          rm -f em_patch.py em_patch_mods.py em_patch_fix.py
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
