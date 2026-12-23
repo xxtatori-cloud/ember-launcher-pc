@@ -198,3 +198,59 @@ new = '''fn download_for(
 s = s[:start] + new + s[end:]
 write('launcher/src/backend.rs', s)
 print('offline patched')
+
+# 11. launcher/src/backend.rs: Play always downloads and checks Minecraft's files from Mojang
+s = read('launcher/src/backend.rs')
+start = s.index('    let minecraft = {\n')
+end = s.index('    let manifest = minecraft\n', start)
+new = '''    let minecraft = {
+        let pins = read_json(&dir.join("research-lock.json"))
+            .and_then(|lock| sources::Pins::read(&lock))
+            .ok_or("The version's research-lock.json doesn't pin the Minecraft files")?;
+        let own = data_dir().join("minecraft");
+        let fetch = |url: &str| -> Result<Vec<u8>, String> {
+            let mut body = Vec::new();
+            get(url)?
+                .into_reader()
+                .read_to_end(&mut body)
+                .map_err(|e| e.to_string())?;
+            Ok(body)
+        };
+        // Ember Launcher PC: Play downloads Minecraft's files from Mojang and checks them first.
+        download_for_owner(&pins, &own, &fetch, log)
+            .map_err(|e| e.trim_start_matches("\\n  • ").to_string())?;
+        own
+    };
+'''
+s = s[:start] + new + s[end:]
+write('launcher/src/backend.rs', s)
+
+# 12. launcher/src/backend.rs: download_for_owner needs no account
+s = read('launcher/src/backend.rs')
+old = '''    let mut accounts = account::Accounts::load();
+    // Any account that owns the game may download it (`launch`), not only the one that plays.
+    let pass = account::launch(
+        &account::Endpoints::live(),
+        account::client_id().as_deref(),
+        account::store(),
+        &mut accounts,
+    );
+    if let Err(e) = accounts.save_renewed() {
+        log(format!("Horizon: the accounts are not saved: {e}"));
+    }
+    download_for(pins, dir, pass, !accounts.accounts.is_empty(), fetch, log)
+'''
+new = '''    // Ember Launcher PC: no account is needed to download Minecraft from Mojang.
+    let v = &pins.version;
+    let os = match sources::Os::current() {
+        sources::Os::Linux => "linux",
+        sources::Os::MacOs => "osx",
+        sources::Os::Windows => "windows",
+    };
+    mojang::download(pins, dir, os, 8, fetch, &mojang::CANCEL, log)
+        .map_err(|e| format!("\\n  • Ember Launcher tried to download {v} from Mojang, but: {e}"))
+'''
+assert old in s, 'backend download_for_owner'
+s = s.replace(old, new)
+write('launcher/src/backend.rs', s)
+print('play downloads patched')
