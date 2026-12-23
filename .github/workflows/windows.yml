@@ -54,7 +54,14 @@ jobs:
           path: src
           persist-credentials: false
       - name: Patch source for this repository
-        run: curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/97610845430737ced8cfdd92c5a821ba9863976d/patch.py -o /tmp/pc_patch.py && python3 /tmp/pc_patch.py
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/97610845430737ced8cfdd92c5a821ba9863976d/patch.py -o em_patch.py
+          pinned=https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/d0ebd94b26bf184edf1a2cff7827efbdb68cea2d
+          curl -fsSL "$pinned/patch_mods.py" -o em_patch_mods.py
+          curl -fsSL "$pinned/patch_fix.py" -o em_patch_fix.py
+          python3 -c "exec(open('em_patch.py', encoding='utf-8').read()); exec(open('em_patch_mods.py', encoding='utf-8').read()); exec(open('em_patch_fix.py', encoding='utf-8').read())"
+          rm -f em_patch.py em_patch_mods.py em_patch_fix.py
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -208,6 +215,9 @@ jobs:
             '- **horizon-windows-x64.zip** — the game build the launcher installs automatically.' \
             '' \
             '**Offline play without a Microsoft account:** press Play. The launcher downloads and checks the Minecraft files from Mojang public servers, prepares them and starts the game offline. An account is needed only for online servers.' \
+            '' \
+            '- **Mods menu in the game:** press **H** in a world. It opens the mod browser (install a mod after leaving the world), removes installed mods, and opens the resource and shader pack screens.' \
+            '- **Bunny hop:** Options → Horizon Settings → Extras → Bunny hop.' \
             '' \
             "Build: \`$VERSION\`. Ember Launcher is a free, unofficial fork of Starling (https://github.com/starling-client/starling)." \
             'Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.')
