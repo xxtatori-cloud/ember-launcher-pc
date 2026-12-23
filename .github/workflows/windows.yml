@@ -60,12 +60,31 @@ jobs:
       - name: Patch source for this repository
         run: curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main/patch.py -o /tmp/pc_patch.py && python3 /tmp/pc_patch.py
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src
           shared-key: windows-game
       - name: Build the game
         run: cargo build --release --locked -p horizon-game -p horizon-client-lib --bins -p horizon-prepare -p horizon-server
+      - name: Build the packager inputs
+        run: |
+          set -euo pipefail
+          cargo run --locked -p cargo-horizon-mod -- wasm-std target/release/horizon-wasm-std.wasm
+          mc="$RUNNER_TEMP/mc"
+          rm -rf "$mc" exporters
+          curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main/mc_files.py -o "$RUNNER_TEMP/mc_files.py"
+          python3 "$RUNNER_TEMP/mc_files.py" "$mc" 26.3
+          ./target/release/horizon-prepare.exe compile-exporters --root . --prepare --minecraft-dir "$mc" --server-jar "$mc/server.jar"
+          bundle=$(dirname "$(ls -dt .local/exporters/*/manifest.json | head -1)")
+          mkdir -p exporters
+          cp -r "$bundle/server" "$bundle/client" "$bundle/manifest.json" exporters/
+          ls -l exporters target/release/horizon-wasm-std.wasm
       - name: Package
         run: |
           set -euo pipefail

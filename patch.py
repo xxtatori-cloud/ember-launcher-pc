@@ -44,7 +44,16 @@ assert old in s, 'backend README_URL'
 s = s.replace(old, new)
 p.write_text(s)
 
-# 3. crates/horizon-release-sign/src/lib.rs
+# 3. launcher/src/main.rs: rgb is gpui::rgb, not the private scene::rgb
+p = Path('launcher/src/main.rs')
+s = p.read_text()
+old = '.h(px(4. * u)).rounded(px(2. * u)).bg(rgb(0xffe08a)))'
+new = '.h(px(4. * u)).rounded(px(2. * u)).bg(gpui::rgb(0xffe08a)))'
+assert old in s, 'launcher main rgb'
+s = s.replace(old, new)
+p.write_text(s)
+
+# 4. crates/horizon-release-sign/src/lib.rs
 p = Path('crates/horizon-release-sign/src/lib.rs')
 s = p.read_text()
 old = '        "arismoko/horizon" => fork,'
@@ -57,7 +66,7 @@ assert old in s, 'release-sign test pair'
 s = s.replace(old, new)
 p.write_text(s)
 
-# 4. crates/horizon-release-sign/fork-release-keys.txt
+# 5. crates/horizon-release-sign/fork-release-keys.txt
 Path('crates/horizon-release-sign/fork-release-keys.txt').write_text(
     '# xxtatori-cloud/ember-launcher-pc (Ember Launcher) release verification key, base64 Ed25519 public key only.\n'
     '# Generated for the Ember Launcher PC release; the private key is the RELEASE_SIGNING_KEY\n'
@@ -65,7 +74,7 @@ Path('crates/horizon-release-sign/fork-release-keys.txt').write_text(
     '3YU7b+5ZqhYVYP3lLf45hcXVp43gMQjXywCQeQg5R7Q=\n'
 )
 
-# 5. crates/horizon-addresses/src/lib.rs
+# 6. crates/horizon-addresses/src/lib.rs
 p = Path('crates/horizon-addresses/src/lib.rs')
 s = p.read_text()
 old = 'pub const FORK_LAUNCHER_ABOUT: &str = "https://github.com/arismoko/horizon";'
