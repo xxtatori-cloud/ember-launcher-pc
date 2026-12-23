@@ -32,7 +32,7 @@ jobs:
           main=https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main
           curl -fsSL "$main/patch_mods.py" -o em_patch_mods.py
           curl -fsSL "$main/patch_fix.py" -o em_patch_fix.py
-          python3 -c "exec(open('em_patch.py').read()); exec(open('em_patch_mods.py').read()); exec(open('em_patch_fix.py').read())"
+          python3 -c "exec(open('em_patch.py', encoding='utf-8').read()); exec(open('em_patch_mods.py', encoding='utf-8').read()); exec(open('em_patch_fix.py', encoding='utf-8').read())"
           rm -f em_patch.py em_patch_mods.py em_patch_fix.py
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
