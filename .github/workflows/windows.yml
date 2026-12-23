@@ -6,7 +6,7 @@ name: windows
 # checks downloads (crates/horizon-release-sign).
 #
 # The signing key is the RELEASE_SIGNING_KEY secret (base64 PKCS#8 Ed25519), whose public key is
-# written into crates/horizon-release-sign/fork-release-keys.txt by patch.b64.
+# written into crates/horizon-release-sign/fork-release-keys.txt by patch.py.
 on:
   workflow_dispatch:
 
@@ -58,7 +58,7 @@ jobs:
           path: src
           persist-credentials: false
       - name: Patch source for this repository
-        run: curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main/patch.b64 | base64 -d > /tmp/pc_patch.py && python3 /tmp/pc_patch.py
+        run: curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main/patch.py -o /tmp/pc_patch.py && python3 /tmp/pc_patch.py
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -103,7 +103,7 @@ jobs:
           path: src
           persist-credentials: false
       - name: Patch source for this repository
-        run: cd .. && curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main/patch.b64 | base64 -d > /tmp/pc_patch.py && python3 /tmp/pc_patch.py
+        run: cd .. && curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main/patch.py -o /tmp/pc_patch.py && python3 /tmp/pc_patch.py
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
