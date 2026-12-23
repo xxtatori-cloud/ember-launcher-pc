@@ -54,7 +54,7 @@ jobs:
           path: src
           persist-credentials: false
       - name: Patch source for this repository
-        run: curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/d8d176df88e9763c135b2ccbc5ae1fcb04c225a7/patch.py -o /tmp/pc_patch.py && python3 /tmp/pc_patch.py
+        run: curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/1d4649096e40be70d60569232c4ab11cbb2a3d4a/patch.py -o /tmp/pc_patch.py && python3 /tmp/pc_patch.py
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -118,7 +118,7 @@ jobs:
           path: src
           persist-credentials: false
       - name: Patch source for this repository
-        run: cd .. && curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/d8d176df88e9763c135b2ccbc5ae1fcb04c225a7/patch.py -o /tmp/pc_patch.py && python3 /tmp/pc_patch.py
+        run: cd .. && curl -fsSL https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/1d4649096e40be70d60569232c4ab11cbb2a3d4a/patch.py -o /tmp/pc_patch.py && python3 /tmp/pc_patch.py
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -206,6 +206,8 @@ jobs:
             '- **ember-launcher-setup.exe** — download and run it to install Ember Launcher.' \
             '- **ember-launcher-windows-x64.zip** — the portable launcher, extract and run `ember-launcher.exe`.' \
             '- **horizon-windows-x64.zip** — the game build the launcher installs automatically.' \
+            '' \
+            '**Offline play without a Microsoft account:** press Play and the game starts offline. The launcher downloads the game files from GitHub and Mojang public servers; an account is needed only for online servers.' \
             '' \
             "Build: \`$VERSION\`. Ember Launcher is a free, unofficial fork of Starling (https://github.com/starling-client/starling)." \
             'Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.')
