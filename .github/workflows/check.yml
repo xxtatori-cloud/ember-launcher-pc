@@ -1,0 +1,44 @@
+name: check
+# Temporary type-check of the Ember game patch on the same Windows image as windows.yml: no
+# packaging and no publishing. Run by hand (workflow_dispatch); removed once the patch is green.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    defaults:
+      run:
+        shell: bash
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: xxtatori-cloud/starling
+          ref: starling
+          path: src
+          persist-credentials: false
+      - name: Patch source for this repository
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/97610845430737ced8cfdd92c5a821ba9863976d
+          curl -fsSL "$base/patch.py" -o /tmp/pc_patch.py
+          python3 /tmp/pc_patch.py
+          base=https://raw.githubusercontent.com/xxtatori-cloud/ember-launcher-pc/main
+          curl -fsSL "$base/patch_mods.py" -o /tmp/patch_mods.py
+          python3 /tmp/patch_mods.py
+          curl -fsSL "$base/patch_fix.py" -o /tmp/patch_fix.py
+          python3 /tmp/patch_fix.py
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src
+          shared-key: windows-check
+      - name: Check the changed crates
+        run: cargo check --locked -p horizon-world -p horizon-client-render -p horizon-client -p horizon-game
